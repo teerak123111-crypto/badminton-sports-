@@ -233,6 +233,16 @@
   .reset-all:hover{color:var(--danger);border-color:var(--danger);}
 
   [hidden]{display:none !important;}
+
+  .sync-badge{
+    display:flex;align-items:center;gap:8px;
+    background:var(--panel-2);border:1px solid #234a5f;border-radius:8px;
+    padding:9px 12px;margin:0 0 18px;font-size:12.5px;color:var(--muted);
+  }
+  .sync-badge .dot2{width:8px;height:8px;border-radius:50%;background:var(--win);flex-shrink:0;animation:pulse2 1.6s infinite;}
+  .sync-badge.offline .dot2{background:var(--danger);animation:none;}
+  @keyframes pulse2{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .sync-badge b{color:var(--accent);}
 </style>
 </head>
 <body>
@@ -250,6 +260,11 @@
       </svg>
     </div>
   </header>
+
+  <div class="sync-badge" id="syncBadge">
+    <span class="dot2"></span>
+    <span id="syncText">กำลังเชื่อมต่อ...</span>
+  </div>
 
   <section id="setupSection">
     <h2>รายชื่อนักกีฬา <span class="tag">STEP 1</span></h2>
@@ -305,12 +320,87 @@
 
 <script>
 (function(){
-  const state = { men: [], women: [], matches: [] };
+  const state = { men: [], women: [], matches: [], rev: 0 };
+  const STORAGE_KEY = 'tournament-state';
+  const POLL_MS = 2000;
+  let saving = false;
+  let lastAppliedRev = 0;
 
   const el = id => document.getElementById(id);
   const menInput = el('menInput'), womenInput = el('womenInput');
   const menList = el('menList'), womenList = el('womenList');
   const setupError = el('setupError');
+  const syncBadge = el('syncBadge'), syncText = el('syncText');
+
+  function setSyncStatus(html, offline){
+    syncText.innerHTML = html;
+    syncBadge.classList.toggle('offline', !!offline);
+  }
+
+  // Push the current state to shared storage so every other person viewing
+  // this page picks it up on their next poll. Fails silently (offline etc.)
+  // — the UI still works locally, it just won't be shared until it succeeds.
+  async function saveState(){
+    state.rev = Date.now();
+    lastAppliedRev = state.rev;
+    saving = true;
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(state), true);
+      setSyncStatus('ซิงค์แล้ว · แชร์ลิงก์นี้ให้เพื่อนดูพร้อมกันได้');
+    }catch(e){
+      console.error('save failed', e);
+      setSyncStatus('บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง', true);
+    }finally{
+      saving = false;
+    }
+  }
+
+  function applyRemoteState(remote){
+    state.men = remote.men || [];
+    state.women = remote.women || [];
+    state.matches = remote.matches || [];
+    state.rev = remote.rev || Date.now();
+    lastAppliedRev = state.rev;
+    renderRosters();
+    const hasSchedule = state.matches.length > 0;
+    el('scheduleSection').hidden = !hasSchedule;
+    el('statsSection').hidden = !hasSchedule;
+    el('regenHint').hidden = !hasSchedule;
+    if(hasSchedule){ renderMatches(); renderStats(); }
+    else { matchesList.innerHTML = ''; }
+  }
+
+  async function pollRemote(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY, true);
+      if(res && res.value){
+        const remote = JSON.parse(res.value);
+        if(!saving && (remote.rev || 0) > lastAppliedRev){
+          applyRemoteState(remote);
+        }
+      }
+      setSyncStatus('<b>เรียลไทม์</b> · แชร์ลิงก์นี้ให้เพื่อนดูพร้อมกันได้');
+    }catch(e){
+      // key not found yet is expected on a brand new board
+      setSyncStatus('<b>เรียลไทม์</b> · แชร์ลิงก์นี้ให้เพื่อนดูพร้อมกันได้');
+    }
+  }
+
+  async function initSync(){
+    setSyncStatus('กำลังเชื่อมต่อ...');
+    try{
+      const res = await window.storage.get(STORAGE_KEY, true);
+      if(res && res.value){
+        applyRemoteState(JSON.parse(res.value));
+      } else {
+        await saveState();
+      }
+    }catch(e){
+      // no data yet — initialize it
+      await saveState();
+    }
+    setInterval(pollRemote, POLL_MS);
+  }
 
   function normalizeName(n){ return n.trim().replace(/\s+/g,' '); }
 
@@ -328,11 +418,13 @@
     input.value = '';
     input.focus();
     renderRosters();
+    saveState();
   }
 
   function removePlayer(gender, name){
     state[gender] = state[gender].filter(n => n !== name);
     renderRosters();
+    saveState();
   }
 
   function renderRosters(){
@@ -470,6 +562,7 @@
     el('regenHint').hidden = false;
     renderMatches();
     renderStats();
+    saveState();
     el('scheduleSection').scrollIntoView({behavior:'smooth', block:'start'});
   });
 
@@ -532,6 +625,7 @@
     }
     renderMatches();
     renderStats();
+    saveState();
   }
 
   matchesList.addEventListener('click', e => {
@@ -609,25 +703,27 @@
       return `<p class="empty-note">ยังไม่มีผลการแข่งขันที่จบ (ครบ 15 แต้ม) สำหรับกลุ่มนี้</p>`;
     }
     const sorted = [...rows].sort((a,b) => {
+      if(b.wins !== a.wins) return b.wins - a.wins;
       const avgA = a.games ? (a.points-a.against)/a.games : -999;
       const avgB = b.games ? (b.points-b.against)/b.games : -999;
       return avgB - avgA;
     });
-    const topDiff = sorted.find(r => r.games>0) ? (sorted[0].points-sorted[0].against)/sorted[0].games : null;
+    const top = sorted.find(r => r.games>0);
     return `
     <table>
       <thead><tr>
-        <th>ชื่อ</th><th class="num">แข่ง</th><th class="num">แต้มเฉลี่ย</th><th class="num">ผลต่างเฉลี่ย</th>
+        <th>ชื่อ</th><th class="num">แข่ง</th><th class="num">ชนะ</th><th class="num">แต้มเฉลี่ย</th><th class="num">ผลต่างเฉลี่ย</th>
       </tr></thead>
       <tbody>
         ${sorted.map(r => {
-          if(r.games === 0) return `<tr><td>${escapeHtml(r.name)}</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>`;
+          if(r.games === 0) return `<tr><td>${escapeHtml(r.name)}</td><td class="num">0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`;
           const avgPts = r.points / r.games;
           const avgDiff = (r.points - r.against) / r.games;
-          const isTop = avgDiff === topDiff;
+          const isTop = top && r.wins === top.wins && avgDiff === (top.points-top.against)/top.games;
           return `<tr class="${isTop ? 'top-rank' : ''}">
             <td>${escapeHtml(r.name)}</td>
             <td class="num">${r.games}</td>
+            <td class="num">${r.wins}</td>
             <td class="num">${fmt1(avgPts)}</td>
             <td class="num">${avgDiff>=0?'+':''}${fmt1(avgDiff)}</td>
           </tr>`;
@@ -678,9 +774,11 @@
     matchesList.innerHTML = '';
     setupError.textContent = '';
     window.scrollTo({top:0, behavior:'smooth'});
+    saveState();
   });
 
   renderRosters();
+  initSync();
 })();
 </script>
 </body>
