@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ตารางแข่งขันแบดมินตันคู่ผสม</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1F2A;
+    --panel:#123247;
+    --panel-2:#0E2938;
+    --line:#F2F5F0;
+    --men:#2F86D6;
+    --men-dim:#1c4f80;
+    --women:#E85C4A;
+    --women-dim:#8f392f;
+    --accent:#C9E76B;
+    --muted:#7C93A3;
+    --win:#55C57A;
+    --danger:#E85C4A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image:
+      linear-gradient(var(--panel-2) 1px, transparent 1px),
+      linear-gradient(90deg, var(--panel-2) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color:var(--line);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:980px;margin:0 auto;padding:20px 16px 60px;}
+
+  header{padding:28px 4px 10px;}
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    letter-spacing:.18em;
+    color:var(--accent);
+    text-transform:uppercase;
+  }
+  h1{
+    font-family:'Oswald', sans-serif;
+    font-weight:700;
+    font-size:clamp(28px, 6vw, 42px);
+    margin:6px 0 4px;
+    letter-spacing:.01em;
+  }
+  .sub{color:var(--muted);font-size:14.5px;margin:0 0 18px;line-height:1.6;}
+
+  .court-divider{width:100%;height:14px;margin:8px 0 26px;position:relative;overflow:hidden;border-radius:3px;}
+  .court-divider svg{width:100%;height:100%;display:block;}
+
+  section{
+    background:var(--panel);
+    border:1px solid #1d4358;
+    border-radius:14px;
+    padding:22px 20px;
+    margin-bottom:22px;
+  }
+  h2{
+    font-family:'Oswald', sans-serif;
+    font-weight:600;
+    font-size:20px;
+    margin:0 0 16px;
+    display:flex;align-items:center;gap:10px;
+  }
+  h2 .tag{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    color:var(--bg);
+    background:var(--accent);
+    padding:2px 8px;
+    border-radius:20px;
+    letter-spacing:.05em;
+  }
+
+  .roster-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media (max-width:640px){.roster-grid{grid-template-columns:1fr;}}
+  .roster{border-radius:10px;padding:16px;background:var(--panel-2);}
+  .roster h3{
+    font-family:'Oswald',sans-serif;font-size:15px;margin:0 0 12px;
+    display:flex;align-items:center;gap:8px;letter-spacing:.03em;text-transform:uppercase;
+  }
+  .roster.men h3{color:var(--men);}
+  .roster.women h3{color:var(--women);}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .roster.men .dot{background:var(--men);}
+  .roster.women .dot{background:var(--women);}
+
+  .add-row{display:flex;gap:8px;margin-bottom:12px;}
+  .add-row input{
+    flex:1;min-width:0;
+    background:var(--bg);
+    border:1px solid #234a5f;
+    color:var(--line);
+    padding:10px 12px;
+    border-radius:8px;
+    font-size:14.5px;
+    font-family:'Inter',sans-serif;
+  }
+  .add-row input:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .add-row button{
+    border:none;border-radius:8px;padding:0 16px;
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;
+    cursor:pointer;white-space:nowrap;
+  }
+  .roster.men .add-row button{background:var(--men);color:#fff;}
+  .roster.women .add-row button{background:var(--women);color:#fff;}
+
+  ul.player-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;min-height:14px;}
+  ul.player-list li{
+    background:var(--bg);
+    border:1px solid #234a5f;
+    border-radius:20px;
+    padding:6px 8px 6px 14px;
+    font-size:13.5px;
+    display:flex;align-items:center;gap:8px;
+  }
+  ul.player-list li button{
+    background:none;border:none;color:var(--muted);
+    cursor:pointer;font-size:15px;line-height:1;padding:2px;
+  }
+  ul.player-list li button:hover{color:var(--danger);}
+
+  .cta{
+    display:block;width:100%;margin-top:20px;
+    background:var(--accent);color:#0B1F2A;border:none;
+    font-family:'Oswald',sans-serif;font-weight:700;font-size:16px;
+    letter-spacing:.03em;text-transform:uppercase;
+    padding:14px;border-radius:10px;cursor:pointer;
+  }
+  .cta:hover{filter:brightness(1.06);}
+  .cta:disabled{opacity:.5;cursor:not-allowed;}
+  .cta.secondary{background:transparent;border:1px solid #234a5f;color:var(--muted);text-transform:none;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;}
+
+  .error{color:var(--danger);font-size:13.5px;margin:10px 2px 0;min-height:14px;}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:4px;}
+
+  .matches-list{display:flex;flex-direction:column;gap:12px;}
+  .match-card{
+    background:var(--panel-2);
+    border:1px solid #1d4358;
+    border-radius:12px;
+    padding:14px 16px;
+  }
+  .match-card.finished{border-color:var(--win);}
+  .match-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .match-num{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);}
+  .status{font-family:'Space Mono',monospace;font-size:11px;padding:3px 9px;border-radius:20px;letter-spacing:.04em;}
+  .status.ongoing{background:#234a5f;color:var(--accent);}
+  .status.done{background:var(--win);color:#0B1F2A;}
+
+  .match-body{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;}
+  @media (max-width:520px){.match-body{grid-template-columns:1fr;}}
+  .team{
+    background:var(--bg);border-radius:10px;padding:12px;text-align:center;
+    border:1px solid #234a5f;
+  }
+  .team .players{font-size:13.5px;font-weight:600;line-height:1.5;margin-bottom:8px;min-height:38px;display:flex;flex-direction:column;justify-content:center;}
+  .team .players .p-men{color:var(--men);}
+  .team .players .p-women{color:var(--women);}
+  .team .score{
+    font-family:'Space Mono',monospace;font-weight:700;font-size:38px;
+    cursor:pointer;user-select:none;line-height:1;margin-bottom:8px;
+    transition:transform .08s ease;
+  }
+  .team .score:active{transform:scale(0.9);}
+  .team.winner .score{color:var(--win);}
+  .score-controls{display:flex;justify-content:center;gap:8px;}
+  .score-controls button{
+    border:none;border-radius:8px;width:40px;height:34px;font-size:16px;
+    cursor:pointer;font-weight:700;font-family:'Inter',sans-serif;
+  }
+  .btn-plus{background:var(--accent);color:#0B1F2A;}
+  .btn-minus{background:#234a5f;color:var(--line);}
+  .btn-plus:disabled, .btn-minus:disabled{opacity:.35;cursor:not-allowed;}
+
+  .vs-shuttle{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);}
+  .vs-shuttle span{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:.1em;}
+
+  .best-pair-banner{
+    background:linear-gradient(135deg, var(--panel-2), #0c2431);
+    border:1px solid var(--accent);
+    border-radius:12px;padding:16px 18px;margin-bottom:20px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .best-pair-banner .trophy{font-size:30px;flex-shrink:0;}
+  .best-pair-banner .txt .eyebrow2{font-family:'Space Mono',monospace;font-size:11px;color:var(--accent);letter-spacing:.1em;text-transform:uppercase;}
+  .best-pair-banner .txt .names{font-family:'Oswald',sans-serif;font-weight:600;font-size:18px;margin:2px 0;}
+  .best-pair-banner .txt .detail{font-size:12.5px;color:var(--muted);}
+  .best-pair-banner.empty{border-color:#234a5f;color:var(--muted);font-size:13.5px;}
+
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  @media (max-width:700px){.stats-grid{grid-template-columns:1fr;}}
+  .stats-block h3{
+    font-family:'Oswald',sans-serif;font-size:15px;margin:0 0 10px;
+    text-transform:uppercase;letter-spacing:.03em;
+  }
+  .stats-block.men h3{color:var(--men);}
+  .stats-block.women h3{color:var(--women);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{
+    text-align:left;color:var(--muted);font-weight:600;font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.03em;
+    padding:6px 8px;border-bottom:1px solid #234a5f;
+  }
+  tbody td{padding:9px 8px;border-bottom:1px solid #1b3a4c;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.top-rank{background:rgba(201,231,107,0.08);}
+  td.num, th.num{text-align:right;font-family:'Space Mono',monospace;}
+  .empty-note{color:var(--muted);font-size:13px;padding:6px 2px;}
+
+  .reset-all{
+    display:block;margin:26px auto 0;background:none;border:1px solid #234a5f;
+    color:var(--muted);padding:10px 20px;border-radius:8px;cursor:pointer;font-size:13px;
+  }
+  .reset-all:hover{color:var(--danger);border-color:var(--danger);}
+
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="eyebrow">MIXED DOUBLES · 15 POINTS</div>
+    <h1>ตารางแข่งขันแบดมินตันคู่ผสม</h1>
+    <p class="sub">กรอกรายชื่อนักกีฬาชายและหญิง ระบบจะสุ่มจับคู่ผสมให้ครบทุกคน แข่งแบบเก็บแต้มถึง 15 จบเกม พร้อมสรุปคะแนนเฉลี่ยหาคู่ที่เหมาะจะได้อันดับ 1</p>
+    <div class="court-divider">
+      <svg viewBox="0 0 800 14" preserveAspectRatio="none">
+        <line x1="0" y1="7" x2="800" y2="7" stroke="#234a5f" stroke-width="2"/>
+        <line x1="0" y1="1" x2="0" y2="13" stroke="#234a5f" stroke-width="2"/>
+        <line x1="800" y1="1" x2="800" y2="13" stroke="#234a5f" stroke-width="2"/>
+        <line x1="400" y1="1" x2="400" y2="13" stroke="#C9E76B" stroke-width="2"/>
+      </svg>
+    </div>
+  </header>
+
+  <section id="setupSection">
+    <h2>รายชื่อนักกีฬา <span class="tag">STEP 1</span></h2>
+    <div class="roster-grid">
+      <div class="roster men">
+        <h3><span class="dot"></span>ผู้เล่นชาย</h3>
+        <div class="add-row">
+          <input id="menInput" type="text" placeholder="พิมพ์ชื่อนักกีฬาชาย" maxlength="30">
+          <button id="addMenBtn" type="button">+ เพิ่ม</button>
+        </div>
+        <ul class="player-list" id="menList"></ul>
+      </div>
+      <div class="roster women">
+        <h3><span class="dot"></span>ผู้เล่นหญิง</h3>
+        <div class="add-row">
+          <input id="womenInput" type="text" placeholder="พิมพ์ชื่อนักกีฬาหญิง" maxlength="30">
+          <button id="addWomenBtn" type="button">+ เพิ่ม</button>
+        </div>
+        <ul class="player-list" id="womenList"></ul>
+      </div>
+    </div>
+    <p class="hint">ต้องมีผู้เล่นอย่างน้อยฝั่งละ 2 คน ระบบจึงจะจับคู่ผสมและสร้างตารางแข่งขันให้ได้</p>
+    <button class="cta" id="generateBtn" type="button">สร้างตารางแข่งขัน</button>
+    <p class="error" id="setupError"></p>
+  </section>
+
+  <section id="scheduleSection" hidden>
+    <h2>ตารางการแข่งขัน (คู่ผสม) <span class="tag">STEP 2</span></h2>
+    <div class="matches-list" id="matchesList"></div>
+  </section>
+
+  <section id="statsSection" hidden>
+    <h2>สรุปคะแนน & คู่ที่เหมาะสมที่สุด <span class="tag">STEP 3</span></h2>
+    <div id="bestPairBanner"></div>
+    <div class="stats-grid">
+      <div class="stats-block men">
+        <h3>สถิติผู้เล่นชาย</h3>
+        <div id="menStatsWrap"></div>
+      </div>
+      <div class="stats-block women">
+        <h3>สถิติผู้เล่นหญิง</h3>
+        <div id="womenStatsWrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <button class="reset-all" id="resetAllBtn" type="button">↺ เริ่มต้นใหม่ทั้งหมด</button>
+</div>
+
+<script>
+(function(){
+  const state = { men: [], women: [], matches: [] };
+
+  const el = id => document.getElementById(id);
+  const menInput = el('menInput'), womenInput = el('womenInput');
+  const menList = el('menList'), womenList = el('womenList');
+  const setupError = el('setupError');
+
+  function normalizeName(n){ return n.trim().replace(/\s+/g,' '); }
+
+  function addPlayer(gender){
+    const input = gender === 'men' ? menInput : womenInput;
+    const name = normalizeName(input.value);
+    setupError.textContent = '';
+    if(!name){ return; }
+    const allNames = [...state.men, ...state.women];
+    if(allNames.includes(name)){
+      setupError.textContent = `มีชื่อ "${name}" อยู่แล้ว กรุณาใช้ชื่อไม่ซ้ำกัน`;
+      return;
+    }
+    state[gender].push(name);
+    input.value = '';
+    input.focus();
+    renderRosters();
+  }
+
+  function removePlayer(gender, name){
+    state[gender] = state[gender].filter(n => n !== name);
+    renderRosters();
+  }
+
+  function renderRosters(){
+    menList.innerHTML = state.men.map(n => playerChip(n,'men')).join('');
+    womenList.innerHTML = state.women.map(n => playerChip(n,'women')).join('');
+  }
+
+  function playerChip(name, gender){
+    return `<li>${escapeHtml(name)}<button type="button" data-remove="${gender}" data-name="${escapeHtml(name)}" aria-label="ลบ ${escapeHtml(name)}">×</button></li>`;
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  el('addMenBtn').addEventListener('click', () => addPlayer('men'));
+  el('addWomenBtn').addEventListener('click', () => addPlayer('women'));
+  menInput.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); addPlayer('men'); }});
+  womenInput.addEventListener('keydown', e => { if(e.key==='Enter'){ e.preventDefault(); addPlayer('women'); }});
+
+  menList.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-remove]');
+    if(btn) removePlayer(btn.dataset.remove, btn.dataset.name);
+  });
+  womenList.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-remove]');
+    if(btn) removePlayer(btn.dataset.remove, btn.dataset.name);
+  });
+
+  // ---------- Schedule generation ----------
+  function teamKey(t){ return t.man + '||' + t.woman; }
+
+  function buildTeams(men, women){
+    const teams = [];
+    men.forEach(m => women.forEach(w => teams.push({ man:m, woman:w })));
+    return teams;
+  }
+
+  function buildSchedule(men, women){
+    const teams = buildTeams(men, women);
+    const playedCount = new Array(teams.length).fill(0);
+    const matches = [];
+    let guard = 0;
+    const maxGuard = teams.length * teams.length * 4 + 50;
+
+    while(playedCount.some(c => c === 0) && guard < maxGuard){
+      guard++;
+      const ai = playedCount.findIndex(c => c === 0);
+      const teamA = teams[ai];
+      let bi = -1;
+      // prefer an unused-compatible partner
+      for(let i=0;i<teams.length;i++){
+        if(i===ai) continue;
+        if(playedCount[i] !== 0) continue;
+        if(teams[i].man !== teamA.man && teams[i].woman !== teamA.woman){ bi = i; break; }
+      }
+      // fallback: any compatible partner regardless of usage
+      if(bi === -1){
+        for(let i=0;i<teams.length;i++){
+          if(i===ai) continue;
+          if(teams[i].man !== teamA.man && teams[i].woman !== teamA.woman){ bi = i; break; }
+        }
+      }
+      if(bi === -1){
+        // no valid partner exists at all (shouldn't happen with >=2 men and >=2 women)
+        playedCount[ai] = 1;
+        continue;
+      }
+      matches.push({
+        teamA: { ...teams[ai] },
+        teamB: { ...teams[bi] },
+        scoreA: 0, scoreB: 0
+      });
+      playedCount[ai]++; playedCount[bi]++;
+    }
+    return matches;
+  }
+
+  el('generateBtn').addEventListener('click', () => {
+    setupError.textContent = '';
+    if(state.men.length < 2 || state.women.length < 2){
+      setupError.textContent = 'กรุณาเพิ่มผู้เล่นอย่างน้อยฝั่งละ 2 คน ก่อนสร้างตารางแข่งขัน';
+      return;
+    }
+    state.matches = buildSchedule(state.men, state.women).map((m, idx) => ({...m, id: idx}));
+    el('scheduleSection').hidden = false;
+    el('statsSection').hidden = false;
+    renderMatches();
+    renderStats();
+    el('scheduleSection').scrollIntoView({behavior:'smooth', block:'start'});
+  });
+
+  // ---------- Match rendering & scoring ----------
+  const matchesList = el('matchesList');
+
+  function isFinished(m){ return m.scoreA >= 15 || m.scoreB >= 15; }
+
+  function renderMatches(){
+    matchesList.innerHTML = state.matches.map(matchCardHtml).join('');
+  }
+
+  function matchCardHtml(m){
+    const finished = isFinished(m);
+    const aWins = finished && m.scoreA > m.scoreB;
+    const bWins = finished && m.scoreB > m.scoreA;
+    return `
+    <div class="match-card ${finished ? 'finished' : ''}" data-match="${m.id}">
+      <div class="match-head">
+        <span class="match-num">แมทช์ที่ ${m.id + 1}</span>
+        <span class="status ${finished ? 'done' : 'ongoing'}">${finished ? 'จบเกม' : 'กำลังแข่งขัน'}</span>
+      </div>
+      <div class="match-body">
+        <div class="team ${aWins ? 'winner' : ''}">
+          <div class="players"><span class="p-men">${escapeHtml(m.teamA.man)}</span><span class="p-women">${escapeHtml(m.teamA.woman)}</span></div>
+          <div class="score" data-side="A" data-match="${m.id}" role="button" tabindex="0">${m.scoreA}</div>
+          <div class="score-controls">
+            <button class="btn-minus" data-act="minus" data-side="A" data-match="${m.id}" ${m.scoreA<=0?'disabled':''}>−</button>
+            <button class="btn-plus" data-act="plus" data-side="A" data-match="${m.id}" ${finished?'disabled':''}>+1</button>
+          </div>
+        </div>
+        <div class="vs-shuttle">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="7" r="4" fill="#C9E76B"/><path d="M12 11 L6 21 M12 11 L9 22 M12 11 L15 22 M12 11 L18 21" stroke="#C9E76B" stroke-width="1.2" stroke-linecap="round"/></svg>
+          <span>VS</span>
+        </div>
+        <div class="team ${bWins ? 'winner' : ''}">
+          <div class="players"><span class="p-men">${escapeHtml(m.teamB.man)}</span><span class="p-women">${escapeHtml(m.teamB.woman)}</span></div>
+          <div class="score" data-side="B" data-match="${m.id}" role="button" tabindex="0">${m.scoreB}</div>
+          <div class="score-controls">
+            <button class="btn-minus" data-act="minus" data-side="B" data-match="${m.id}" ${m.scoreB<=0?'disabled':''}>−</button>
+            <button class="btn-plus" data-act="plus" data-side="B" data-match="${m.id}" ${finished?'disabled':''}>+1</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function changeScore(matchId, side, delta){
+    const m = state.matches.find(x => x.id === matchId);
+    if(!m) return;
+    const key = side === 'A' ? 'scoreA' : 'scoreB';
+    if(delta > 0){
+      if(isFinished(m)) return; // game already decided
+      m[key] = m[key] + 1;
+    } else {
+      m[key] = Math.max(0, m[key] - 1);
+    }
+    renderMatches();
+    renderStats();
+  }
+
+  matchesList.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-act]');
+    if(btn){
+      const matchId = Number(btn.dataset.match);
+      const side = btn.dataset.side;
+      changeScore(matchId, side, btn.dataset.act === 'plus' ? 1 : -1);
+      return;
+    }
+    const scoreEl = e.target.closest('.score[data-side]');
+    if(scoreEl){
+      const matchId = Number(scoreEl.dataset.match);
+      const side = scoreEl.dataset.side;
+      changeScore(matchId, side, 1);
+    }
+  });
+  matchesList.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const scoreEl = e.target.closest('.score[data-side]');
+    if(scoreEl){
+      e.preventDefault();
+      changeScore(Number(scoreEl.dataset.match), scoreEl.dataset.side, 1);
+    }
+  });
+
+  // ---------- Stats ----------
+  function computeStats(){
+    const menStats = new Map(state.men.map(n => [n, {name:n, games:0, points:0, against:0, wins:0}]));
+    const womenStats = new Map(state.women.map(n => [n, {name:n, games:0, points:0, against:0, wins:0}]));
+    const teamStats = new Map(); // key -> {man, woman, games, points, against, wins}
+
+    state.matches.forEach(m => {
+      if(!isFinished(m)) return;
+      const aWin = m.scoreA > m.scoreB ? 1 : 0;
+      const bWin = m.scoreB > m.scoreA ? 1 : 0;
+
+      // individual: team A
+      if(menStats.has(m.teamA.man)){
+        const s = menStats.get(m.teamA.man);
+        s.games++; s.points += m.scoreA; s.against += m.scoreB; s.wins += aWin;
+      }
+      if(womenStats.has(m.teamA.woman)){
+        const s = womenStats.get(m.teamA.woman);
+        s.games++; s.points += m.scoreA; s.against += m.scoreB; s.wins += aWin;
+      }
+      // individual: team B
+      if(menStats.has(m.teamB.man)){
+        const s = menStats.get(m.teamB.man);
+        s.games++; s.points += m.scoreB; s.against += m.scoreA; s.wins += bWin;
+      }
+      if(womenStats.has(m.teamB.woman)){
+        const s = womenStats.get(m.teamB.woman);
+        s.games++; s.points += m.scoreB; s.against += m.scoreA; s.wins += bWin;
+      }
+
+      // team-level aggregation
+      [ {t:m.teamA, pts:m.scoreA, opp:m.scoreB, win:aWin},
+        {t:m.teamB, pts:m.scoreB, opp:m.scoreA, win:bWin} ].forEach(({t,pts,opp,win}) => {
+        const k = teamKey(t);
+        if(!teamStats.has(k)) teamStats.set(k, {man:t.man, woman:t.woman, games:0, points:0, against:0, wins:0});
+        const ts = teamStats.get(k);
+        ts.games++; ts.points += pts; ts.against += opp; ts.wins += win;
+      });
+    });
+
+    return { menStats: [...menStats.values()], womenStats: [...womenStats.values()], teamStats: [...teamStats.values()] };
+  }
+
+  function fmt1(n){ return (Math.round(n*10)/10).toFixed(1); }
+
+  function statsTableHtml(rows){
+    const withGames = rows.filter(r => r.games > 0);
+    if(withGames.length === 0){
+      return `<p class="empty-note">ยังไม่มีผลการแข่งขันที่จบ (ครบ 15 แต้ม) สำหรับกลุ่มนี้</p>`;
+    }
+    const sorted = [...rows].sort((a,b) => {
+      const avgA = a.games ? (a.points-a.against)/a.games : -999;
+      const avgB = b.games ? (b.points-b.against)/b.games : -999;
+      return avgB - avgA;
+    });
+    const topDiff = sorted.find(r => r.games>0) ? (sorted[0].points-sorted[0].against)/sorted[0].games : null;
+    return `
+    <table>
+      <thead><tr>
+        <th>ชื่อ</th><th class="num">แข่ง</th><th class="num">แต้มเฉลี่ย</th><th class="num">ผลต่างเฉลี่ย</th>
+      </tr></thead>
+      <tbody>
+        ${sorted.map(r => {
+          if(r.games === 0) return `<tr><td>${escapeHtml(r.name)}</td><td class="num">0</td><td class="num">—</td><td class="num">—</td></tr>`;
+          const avgPts = r.points / r.games;
+          const avgDiff = (r.points - r.against) / r.games;
+          const isTop = avgDiff === topDiff;
+          return `<tr class="${isTop ? 'top-rank' : ''}">
+            <td>${escapeHtml(r.name)}</td>
+            <td class="num">${r.games}</td>
+            <td class="num">${fmt1(avgPts)}</td>
+            <td class="num">${avgDiff>=0?'+':''}${fmt1(avgDiff)}</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+  }
+
+  function bestPairBannerHtml(teamStats){
+    const finished = teamStats.filter(t => t.games > 0);
+    if(finished.length === 0){
+      return `<div class="best-pair-banner empty">ยังไม่มีคู่ใดจบเกม (ครบ 15 แต้ม) — เล่นให้จบอย่างน้อย 1 แมทช์เพื่อดูคู่ที่เหมาะสมที่สุด</div>`;
+    }
+    const sorted = [...finished].sort((a,b) => {
+      const wrA = a.wins / a.games, wrB = b.wins / b.games;
+      if(wrB !== wrA) return wrB - wrA;
+      const diffA = (a.points - a.against)/a.games, diffB = (b.points-b.against)/b.games;
+      return diffB - diffA;
+    });
+    const top = sorted[0];
+    const diff = (top.points - top.against) / top.games;
+    return `
+    <div class="best-pair-banner">
+      <div class="trophy">🏆</div>
+      <div class="txt">
+        <div class="eyebrow2">คู่ที่เหมาะสมที่สุดสำหรับอันดับ 1</div>
+        <div class="names"><span style="color:var(--men)">${escapeHtml(top.man)}</span> &amp; <span style="color:var(--women)">${escapeHtml(top.woman)}</span></div>
+        <div class="detail">ชนะ ${top.wins}/${top.games} แมทช์ · แต้มเฉลี่ย ${fmt1(top.points/top.games)} · ผลต่างเฉลี่ย ${diff>=0?'+':''}${fmt1(diff)}</div>
+      </div>
+    </div>`;
+  }
+
+  function renderStats(){
+    const { menStats, womenStats, teamStats } = computeStats();
+    el('menStatsWrap').innerHTML = statsTableHtml(menStats);
+    el('womenStatsWrap').innerHTML = statsTableHtml(womenStats);
+    el('bestPairBanner').innerHTML = bestPairBannerHtml(teamStats);
+  }
+
+  // ---------- Reset ----------
+  el('resetAllBtn').addEventListener('click', () => {
+    if(!confirm('ต้องการเริ่มต้นใหม่ทั้งหมดหรือไม่? รายชื่อ ตารางแข่ง และคะแนนทั้งหมดจะถูกล้าง')) return;
+    state.men = []; state.women = []; state.matches = [];
+    renderRosters();
+    el('scheduleSection').hidden = true;
+    el('statsSection').hidden = true;
+    matchesList.innerHTML = '';
+    setupError.textContent = '';
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  renderRosters();
+})();
+</script>
+</body>
+</html>
