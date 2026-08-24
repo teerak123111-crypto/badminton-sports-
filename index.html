@@ -413,32 +413,45 @@
     return matches;
   }
 
-  // Reorder an unordered match list so that, as much as possible, none of
-  // the four players in a match were also on court in the immediately
-  // preceding match — i.e. no team (or player) plays two matches in a row.
-  // Greedy: at each step pick the remaining match that shares the fewest
-  // players with the match just placed.
+  // Reorder an unordered match list to maximize rest fairness across the
+  // WHOLE schedule, not just the single previous match. For every player we
+  // track how many slots have passed since they last played. At each step we
+  // pick the remaining match whose most-tired player (the one with the
+  // smallest rest gap) is as rested as possible — i.e. we maximize the
+  // minimum rest gap among the four players in the chosen match. This spreads
+  // playing time out evenly instead of just dodging the immediately previous
+  // match, so nobody quietly ends up playing far more back-to-back-ish
+  // stretches than everyone else.
   function reorderForRest(matches){
     const remaining = matches.slice();
     const ordered = [];
-    let lastPlayers = new Set();
+    const lastPlayedAt = new Map(); // player name -> index in `ordered` they last played
+    const NEVER_PLAYED = 1e9; // treat "hasn't played yet" as an enormous rest gap
+
+    const playersOf = m => [m.teamA.man, m.teamA.woman, m.teamB.man, m.teamB.woman];
+
+    const gapsFor = m => playersOf(m).map(p =>
+      lastPlayedAt.has(p) ? (ordered.length - lastPlayedAt.get(p)) : NEVER_PLAYED
+    );
 
     while(remaining.length){
-      let bestIdx = 0, bestOverlap = Infinity;
+      let bestIdx = 0, bestMinGap = -1, bestSumGap = -1;
       for(let i=0;i<remaining.length;i++){
-        const m = remaining[i];
-        const players = [m.teamA.man, m.teamA.woman, m.teamB.man, m.teamB.woman];
-        const overlap = players.reduce((n,p) => n + (lastPlayers.has(p) ? 1 : 0), 0);
-        if(overlap < bestOverlap){
-          bestOverlap = overlap;
+        const gaps = gapsFor(remaining[i]);
+        const minGap = Math.min(...gaps);
+        const sumGap = gaps.reduce((a,b) => a+b, 0);
+        // Prefer the match whose least-rested player has waited longest;
+        // break ties by total rest across all four players.
+        if(minGap > bestMinGap || (minGap === bestMinGap && sumGap > bestSumGap)){
+          bestMinGap = minGap;
+          bestSumGap = sumGap;
           bestIdx = i;
-          if(overlap === 0) break;
         }
       }
       const chosen = remaining.splice(bestIdx, 1)[0];
-      chosen._backToBack = bestOverlap > 0; // flag when a rest-free slot wasn't available
+      chosen._backToBack = bestMinGap <= 1; // someone in this match played the immediately preceding match
       ordered.push(chosen);
-      lastPlayers = new Set([chosen.teamA.man, chosen.teamA.woman, chosen.teamB.man, chosen.teamB.woman]);
+      playersOf(chosen).forEach(p => lastPlayedAt.set(p, ordered.length - 1));
     }
     return ordered;
   }
